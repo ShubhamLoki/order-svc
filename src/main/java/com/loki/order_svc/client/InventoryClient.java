@@ -15,4 +15,8 @@ public interface InventoryClient {
 
     @GetMapping("/api/inventory/all")
     public List<String> getAllInventory(@RequestParam Long prodId);
+
+    @GetMapping("/api/inventory/all-asyn")
+    public List<String> getAllInventoryAsyn(@RequestParam Long prodId);
+
 }

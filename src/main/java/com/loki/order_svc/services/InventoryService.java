@@ -37,21 +37,31 @@ public class InventoryService {
     // @Retryable(retryFor = RuntimeException.class, maxAttempts = 3, backoff =
     // @Backoff(delay = 1000))
     // @RateLimiter(name = "InventoryService", fallbackMethod = "invFallbackMethod")
-    @CircuitBreaker(name = "inventoryService", fallbackMethod = "invCBFallbackMethod")
-    // @TimeLimiter(name = "inventoryService", fallbackMethod =
-    // "invTimeLimiterFallback")
-    // @Bulkhead(name = "inventoryService", fallbackMethod = "bhFallback", type =
-    // Bulkhead.Type.SEMAPHORE)
+    // @CircuitBreaker(name = "inventoryService", fallbackMethod =
+    // "invCBFallbackMethod")
+    @Bulkhead(name = "inventoryService", fallbackMethod = "bhFallback", type = Bulkhead.Type.SEMAPHORE)
     public List<String> getAllInventory(Long prodId) {
         System.out.println("Get All Inventory retry: 1");
         return inventoryClient.getAllInventory(prodId);
     }
 
-    // public CompletableFuture<List<String>> getAllInventory(Long prodId) {
-    // System.out.println("Get All Inventory retry: 1");
-    // return CompletableFuture.supplyAsync(() ->
-    // inventoryClient.getAllInventory(prodId));
-    // }
+    @TimeLimiter(name = "inventoryService", fallbackMethod = "invTimeLimiterFallback")
+    public CompletableFuture<List<String>> getAllInventoryAsyn(Long prodId) {
+        System.out.println("Get All Inventory Asyn retry: 1");
+        return CompletableFuture.supplyAsync(() -> inventoryClient.getAllInventoryAsyn(prodId));
+    }
+
+    @Bulkhead(name = "inventoryService", fallbackMethod = "threadPoolbhFallback", type = Bulkhead.Type.THREADPOOL)
+    public CompletableFuture<List<String>> getAllInventoryAsynTP(Long prodId) {
+        System.out.println("Get All Inventory Asyn retry: 1");
+        return CompletableFuture.supplyAsync(() -> inventoryClient.getAllInventoryAsyn(prodId));
+    }
+
+    public CompletableFuture<List<String>> threadPoolbhFallback(Long prodId, Throwable throwable) {
+        System.out.println("Thread Pool Bulkhead fallback");
+        return CompletableFuture.completedFuture(Collections.emptyList());
+
+    }
 
     public List<String> bhFallback(Long prodId, Throwable throwable) {
         System.out.println("Bulkhead fallback!");
